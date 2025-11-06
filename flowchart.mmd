@@ -1,0 +1,76 @@
+graph TD
+    Start([Start]) --> Login[User enters NIP and password]
+    Login --> AuthCheck{Authentication valid?}
+    AuthCheck -->|No| LoginError[Show error message]
+    LoginError --> Login
+    
+    AuthCheck -->|Yes| ConnCheck{Check internet connection}
+    ConnCheck -->|Online| SyncData[Sync local data with server]
+    ConnCheck -->|Offline| OfflineMode[Enter offline mode]
+    SyncData --> RoleCheck{User role?}
+    OfflineMode --> RoleCheck
+    
+    RoleCheck -->|Security Guard| GuardDashboard[Guard Dashboard]
+    RoleCheck -->|Team Commander| CommanderDashboard[Commander Dashboard]
+    
+    %% Guard Flow
+    GuardDashboard --> GuardOptions{Select option}
+    GuardOptions -->|Attendance| AttendanceFlow
+    GuardOptions -->|Report| ReportFlow
+    GuardOptions -->|Emergency| EmergencyFlow
+    
+    subgraph AttendanceFlow
+      AttendanceStart[Select check-in/out] --> GeoCheck{Within geofence?}
+      GeoCheck -->|No| GeoError[Show location error]
+      GeoCheck -->|Yes| TakeSelfie[Take selfie]
+      TakeSelfie --> SaveAttendance[Save attendance with timestamp]
+      SaveAttendance --> ConnCheck2{Internet available?}
+      ConnCheck2 -->|Yes| UploadAttendance[Upload to server]
+      ConnCheck2 -->|No| StoreLocally[Store locally for later sync]
+    end
+    
+    subgraph ReportFlow
+      CreateReport[Create new report] --> AddPhotos[Add photos]
+      AddPhotos --> FillDetails[Fill report details]
+      FillDetails --> SubmitReport[Submit report]
+      SubmitReport --> ConnCheck3{Internet available?}
+      ConnCheck3 -->|Yes| UploadReport[Upload to server]
+      ConnCheck3 -->|No| StoreReportLocally[Store locally for later sync]
+    end
+    
+    subgraph EmergencyFlow
+      ActivatePanic[Activate panic button] --> CaptureLocation[Capture GPS location]
+      CaptureLocation --> ConnCheck4{Internet available?}
+      ConnCheck4 -->|Yes| SendAlert[Send alert to Team Commanders]
+      ConnCheck4 -->|No| StoreAlertLocally[Store alert locally, retry sending]
+    end
+    
+    %% Commander Flow
+    CommanderDashboard --> CommanderOptions{Select option}
+    CommanderOptions -->|Attendance| ViewAttendance[View team attendance]
+    CommanderOptions -->|Reports| ManageReports[Manage reports]
+    CommanderOptions -->|Alerts| ManageAlerts[Manage emergency alerts]
+    
+    ViewAttendance --> AttendanceList[See list of team check-ins/outs]
+    
+    ManageReports --> ReportsList[View pending reports]
+    ReportsList --> SelectReport[Select report to review]
+    SelectReport --> ReviewReport[Review report details and photos]
+    ReviewReport --> ApprovalDecision{Approve report?}
+    ApprovalDecision -->|Yes| ApproveReport[Approve report]
+    ApprovalDecision -->|No| RejectReport[Reject report with feedback]
+    ApproveReport --> ConnCheck5{Internet available?}
+    RejectReport --> ConnCheck5
+    ConnCheck5 -->|Yes| UpdateReportStatus[Update report status on server]
+    ConnCheck5 -->|No| StoreDecisionLocally[Store decision locally for later sync]
+    
+    ManageAlerts --> AlertsList[View active emergency alerts]
+    AlertsList --> SelectAlert[Select alert to respond]
+    SelectAlert --> ViewAlertDetails[View alert details and location]
+    ViewAlertDetails --> MarkResolved[Mark alert as resolved]
+    
+    %% Sync Flow
+    StoreLocally -.-> SyncWhenOnline[Sync when connection restored]
+    StoreReportLocally -.-> SyncWhenOnline
+    StoreAlertLocally -.-> SyncWhenOnline
+    StoreDecisionLocally -.-> SyncWhenOnline
